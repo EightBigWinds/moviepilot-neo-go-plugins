@@ -34,17 +34,30 @@ type SitePolicy struct {
 
 // CustomSiteRule 定义针对特殊站点的自定义签到规则（按 site_id 或 domain 匹配，仅用于签到动作）。
 type CustomSiteRule struct {
-	SiteID          int64             `json:"site_id,omitempty"`
-	Domain          string            `json:"domain,omitempty"`
-	Method          string            `json:"method,omitempty"`    // GET | POST（默认 GET）
-	Path            string            `json:"path"`                // 相对路径，如 /attendance.php 或 /api/signin
-	StepMode        string            `json:"step_mode,omitempty"` // direct | form（默认 direct）
-	Headers         map[string]string `json:"headers,omitempty"`   // 可选非敏感请求头（自动过滤受保护头）
-	Body            string            `json:"body,omitempty"`
-	ContentType     string            `json:"content_type,omitempty"`
-	SuccessKeywords []string          `json:"success_keywords,omitempty"`
-	AlreadyKeywords []string          `json:"already_keywords,omitempty"`
-	FailKeywords    []string          `json:"fail_keywords,omitempty"`
+	SiteID          int64              `json:"site_id,omitempty"`
+	Domain          string             `json:"domain,omitempty"`
+	Method          string             `json:"method,omitempty"`    // GET | POST（默认 GET）
+	Path            string             `json:"path"`                // 相对路径，如 /attendance.php 或 /api/signin
+	StepMode        string             `json:"step_mode,omitempty"` // direct | form（默认 direct）
+	Headers         map[string]string  `json:"headers,omitempty"`   // 可选非敏感请求头（自动过滤受保护头）
+	Body            string             `json:"body,omitempty"`
+	ContentType     string             `json:"content_type,omitempty"`
+	SuccessKeywords []string           `json:"success_keywords,omitempty"`
+	AlreadyKeywords []string           `json:"already_keywords,omitempty"`
+	FailKeywords    []string           `json:"fail_keywords,omitempty"`
+	OCRFlow         *CustomRuleOCRFlow `json:"ocr_flow,omitempty"` // 可选：图形验证码 OCR 三步流程（需同时开启 ocr_enabled）
+}
+
+// CustomRuleOCRFlow 定义自定义规则的图形验证码 OCR 流程（配合系统 ocr_host 使用）。
+// 流程：CodePath 取 imagehash → ImagePath（可含 {imagehash}）下载图片 → OCR 识别 →
+// SubmitPath / SubmitBody 模板（可含 {imagehash}、{imagestring}）提交签到。
+type CustomRuleOCRFlow struct {
+	CodePath   string `json:"code_path"`             // 取 imagehash 的接口（相对路径，POST 表单）
+	CodeBody   string `json:"code_body,omitempty"`   // 取 imagehash 的请求体
+	CodeField  string `json:"code_field,omitempty"`  // 响应 JSON 中的 imagehash 字段，默认 code
+	ImagePath  string `json:"image_path"`            // 验证码图片路径，可含 {imagehash}
+	SubmitPath string `json:"submit_path,omitempty"` // 提交路径，默认 rule.Path
+	SubmitBody string `json:"submit_body,omitempty"` // 提交 body 模板，可含 {imagehash} {imagestring}
 }
 
 // AutoSignInConfig 为站点自动签到插件持久化配置。
@@ -63,6 +76,8 @@ type AutoSignInConfig struct {
 	Concurrency         int                   `json:"concurrency"`
 	TimeoutSec          int                   `json:"timeout_sec"`
 	CleanDays           int                   `json:"clean_days"`
+	OCREnabled          bool                  `json:"ocr_enabled"` // 是否启用图形验证码 OCR 识别（需配置 ocr_host，目前仅 HDSky 专用流程）
+	OCRHost             string                `json:"ocr_host"`    // moviepilot-ocr 服务地址，如 http://10.10.10.248:39899
 	CustomRules         []CustomSiteRule      `json:"custom_rules"`
 }
 
@@ -82,6 +97,8 @@ func defaultConfig() AutoSignInConfig {
 		Concurrency:         2,
 		TimeoutSec:          20,
 		CleanDays:           30,
+		OCREnabled:          false,
+		OCRHost:             "",
 		CustomRules:         []CustomSiteRule{},
 	}
 }
@@ -247,6 +264,13 @@ func normalizeAndValidateConfig(in AutoSignInConfig) (AutoSignInConfig, error) {
 	if cfg.CleanDays > 90 {
 		cfg.CleanDays = 90
 	}
+	cfg.OCRHost = strings.TrimRight(strings.TrimSpace(cfg.OCRHost), "/")
+	if cfg.OCREnabled && cfg.OCRHost == "" {
+		return cfg, fmt.Errorf("启用图形验证码 OCR 时必须配置 ocr_host")
+	}
+	if cfg.OCRHost != "" && !strings.HasPrefix(cfg.OCRHost, "http://") && !strings.HasPrefix(cfg.OCRHost, "https://") {
+		return cfg, fmt.Errorf("ocr_host 必须以 http:// 或 https:// 开头，实际为 %q", cfg.OCRHost)
+	}
 
 	cleanRules := make([]CustomSiteRule, 0, len(cfg.CustomRules))
 	for i, r := range cfg.CustomRules {
@@ -280,6 +304,23 @@ func normalizeAndValidateConfig(in AutoSignInConfig) (AutoSignInConfig, error) {
 		r.SuccessKeywords = trimStringSlice(r.SuccessKeywords)
 		r.AlreadyKeywords = trimStringSlice(r.AlreadyKeywords)
 		r.FailKeywords = trimStringSlice(r.FailKeywords)
+		if r.OCRFlow != nil {
+			f := r.OCRFlow
+			f.CodePath = strings.TrimSpace(f.CodePath)
+			f.CodeBody = strings.TrimSpace(f.CodeBody)
+			f.CodeField = strings.TrimSpace(f.CodeField)
+			f.ImagePath = strings.TrimSpace(f.ImagePath)
+			f.SubmitPath = strings.TrimSpace(f.SubmitPath)
+			if f.CodePath == "" || !strings.HasPrefix(f.CodePath, "/") {
+				return cfg, fmt.Errorf("自定义规则 #%d 的 ocr_flow.code_path 不能为空且必须以 / 开头", i+1)
+			}
+			if f.ImagePath == "" || !strings.HasPrefix(f.ImagePath, "/") {
+				return cfg, fmt.Errorf("自定义规则 #%d 的 ocr_flow.image_path 不能为空且必须以 / 开头", i+1)
+			}
+			if f.SubmitPath != "" && !strings.HasPrefix(f.SubmitPath, "/") {
+				return cfg, fmt.Errorf("自定义规则 #%d 的 ocr_flow.submit_path 必须以 / 开头", i+1)
+			}
+		}
 		cleanRules = append(cleanRules, r)
 	}
 	cfg.CustomRules = cleanRules

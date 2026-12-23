@@ -28,6 +28,16 @@ interface CustomSiteRule {
   success_keywords?: string[]
   already_keywords?: string[]
   fail_keywords?: string[]
+  ocr_flow?: CustomRuleOCRFlow
+}
+
+interface CustomRuleOCRFlow {
+  code_path: string
+  code_body?: string
+  code_field?: string
+  image_path: string
+  submit_path?: string
+  submit_body?: string
 }
 
 /** 前端编辑态规则（保留原始逗号关键字与请求头草稿文本，避免输入逗号时被实时吞字） */
@@ -44,6 +54,13 @@ interface CustomRuleDraft {
   success_text: string
   already_text: string
   fail_text: string
+  ocr_flow_enabled: boolean
+  ocr_code_path: string
+  ocr_code_body: string
+  ocr_code_field: string
+  ocr_image_path: string
+  ocr_submit_path: string
+  ocr_submit_body: string
 }
 
 interface AutoSignInConfig {
@@ -61,6 +78,8 @@ interface AutoSignInConfig {
   concurrency: number
   timeout_sec: number
   clean_days: number
+  ocr_enabled: boolean
+  ocr_host: string
   custom_rules: CustomSiteRule[]
 }
 
@@ -152,6 +171,8 @@ const DEFAULT_CONFIG: AutoSignInConfig = {
   concurrency: 2,
   timeout_sec: 20,
   clean_days: 30,
+  ocr_enabled: false,
+  ocr_host: '',
   custom_rules: [],
 }
 
@@ -227,6 +248,13 @@ function rulesToDrafts(rules: CustomSiteRule[]): CustomRuleDraft[] {
     success_text: (r.success_keywords || []).join(', '),
     already_text: (r.already_keywords || []).join(', '),
     fail_text: (r.fail_keywords || []).join(', '),
+    ocr_flow_enabled: Boolean(r.ocr_flow),
+    ocr_code_path: r.ocr_flow?.code_path || '',
+    ocr_code_body: r.ocr_flow?.code_body || '',
+    ocr_code_field: r.ocr_flow?.code_field || '',
+    ocr_image_path: r.ocr_flow?.image_path || '',
+    ocr_submit_path: r.ocr_flow?.submit_path || '',
+    ocr_submit_body: r.ocr_flow?.submit_body || '',
   }))
 }
 
@@ -261,6 +289,18 @@ function canonicalizeCustomRules(rules?: CustomSiteRule[]): CustomSiteRule[] {
     if (alr.length > 0) rule.already_keywords = alr
     const fail = Array.isArray(r.fail_keywords) ? r.fail_keywords.map(x => x.trim()).filter(Boolean) : []
     if (fail.length > 0) rule.fail_keywords = fail
+    if (r.ocr_flow && typeof r.ocr_flow === 'object') {
+      const f = r.ocr_flow
+      const flow: CustomRuleOCRFlow = {
+        code_path: (f.code_path || '').trim(),
+        image_path: (f.image_path || '').trim(),
+      }
+      if ((f.code_body || '').trim()) flow.code_body = f.code_body!.trim()
+      if ((f.code_field || '').trim()) flow.code_field = f.code_field!.trim()
+      if ((f.submit_path || '').trim()) flow.submit_path = f.submit_path!.trim()
+      if ((f.submit_body || '').trim()) flow.submit_body = f.submit_body!.trim()
+      if (flow.code_path || flow.image_path) rule.ocr_flow = flow
+    }
     return rule
   })
 }
@@ -279,6 +319,16 @@ function draftsToRules(drafts: CustomRuleDraft[]): CustomSiteRule[] {
       success_keywords: parseKeywordsInput(d.success_text),
       already_keywords: parseKeywordsInput(d.already_text),
       fail_keywords: parseKeywordsInput(d.fail_text),
+      ocr_flow: d.ocr_flow_enabled
+        ? {
+            code_path: d.ocr_code_path.trim(),
+            code_body: d.ocr_code_body.trim(),
+            code_field: d.ocr_code_field.trim(),
+            image_path: d.ocr_image_path.trim(),
+            submit_path: d.ocr_submit_path.trim(),
+            submit_body: d.ocr_submit_body.trim(),
+          }
+        : undefined,
     })),
   )
 }
@@ -298,6 +348,8 @@ function normalizeConfig(raw?: Partial<AutoSignInConfig>): AutoSignInConfig {
   return {
     ...DEFAULT_CONFIG,
     ...(raw || {}),
+    ocr_enabled: Boolean((raw as any)?.ocr_enabled),
+    ocr_host: String((raw as any)?.ocr_host || ''),
     selected_sites: Array.isArray(raw?.selected_sites) ? [...raw.selected_sites] : [],
     site_policies: policies,
     custom_rules: canonicalizeCustomRules(raw?.custom_rules),
@@ -992,6 +1044,8 @@ export default function AutoSignInPanel({ pluginId = 'AutoSignIn', sdk }: Plugin
       'concurrency',
       'timeout_sec',
       'clean_days',
+      'ocr_enabled',
+      'ocr_host',
     ]
     for (const k of scalarKeys) {
       if (effectiveCfg[k] !== savedCfg[k]) changes++
@@ -1318,6 +1372,13 @@ export default function AutoSignInPanel({ pluginId = 'AutoSignIn', sdk }: Plugin
         success_text: '',
         already_text: '',
         fail_text: '',
+        ocr_flow_enabled: false,
+        ocr_code_path: '',
+        ocr_code_body: '',
+        ocr_code_field: '',
+        ocr_image_path: '',
+        ocr_submit_path: '',
+        ocr_submit_body: '',
       },
     ])
   }
@@ -1690,7 +1751,7 @@ export default function AutoSignInPanel({ pluginId = 'AutoSignIn', sdk }: Plugin
   const rightSites = filteredSites.slice(midIndex)
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-3">
       {/* 1. 极简顶栏：SegmentedControl 主导航 + 右侧克制操作组（刷新 / 执行全部 / 分项下拉） */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SegmentedControl value={tab} onValueChange={setTab} options={tabOptions} size="sm" />
@@ -1731,7 +1792,7 @@ export default function AutoSignInPanel({ pluginId = 'AutoSignIn', sdk }: Plugin
 
       {/* 3. 签到看板：单行融合工具条 + 双栏紧凑操作表（方案 A） */}
       {tab === 'board' && (
-        <div className="space-y-2.5">
+        <div className="space-y-3">
           {/* 单行融合工具条：左侧可点击统计筛选胶囊 + 右侧搜索框(/)与批量策略下拉 */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             {loading ? (
@@ -1861,7 +1922,7 @@ export default function AutoSignInPanel({ pluginId = 'AutoSignIn', sdk }: Plugin
 
       {/* 4. 策略与规则页签（保持高密度紧凑风格） */}
       {tab === 'config' && (
-        <div className="space-y-2.5">
+        <div className="space-y-3">
           <Surface padding="none" className="p-3 space-y-3">
             <SectionHeader
               title="调度与执行策略"
@@ -1991,6 +2052,28 @@ export default function AutoSignInPanel({ pluginId = 'AutoSignIn', sdk }: Plugin
                   min={5}
                   max={30}
                   onValueChange={(v: number) => setCfg(prev => ({ ...prev, timeout_sec: v }))}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-center">
+              <SettingRow
+                title="启用图形验证码 OCR"
+                description="带「OCR 验证码流程」的自定义规则遇到图形验证码时，调用 OCR 服务识别后提交"
+                control={
+                  <Switch
+                    checked={cfg.ocr_enabled}
+                    onCheckedChange={(v: boolean) => setCfg(prev => ({ ...prev, ocr_enabled: v }))}
+                  />
+                }
+              />
+              <div>
+                <Label>OCR 服务地址（moviepilot-ocr）</Label>
+                <Input
+                  value={cfg.ocr_host}
+                  onChange={(e: any) => setCfg(prev => ({ ...prev, ocr_host: e.target.value }))}
+                  placeholder="http://127.0.0.1:39899"
+                  className="font-mono"
                 />
               </div>
             </div>
@@ -2180,6 +2263,77 @@ export default function AutoSignInPanel({ pluginId = 'AutoSignIn', sdk }: Plugin
                         />
                       )}
                     </div>
+
+                    <div className="space-y-2 border-t border-[var(--border-subtle)] pt-2">
+                      <SettingRow
+                        title="图形验证码 OCR 流程（可选）"
+                        description="启用后按「取 imagehash → 下载验证码图 → OCR → 按模板提交」执行；需在上方开启「启用图形验证码 OCR」"
+                        control={
+                          <Switch
+                            checked={r.ocr_flow_enabled}
+                            onCheckedChange={(v: boolean) => updateRuleDraft(r.uid, { ocr_flow_enabled: v })}
+                          />
+                        }
+                      />
+                      {r.ocr_flow_enabled && (
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                          <div>
+                            <Label>取 imagehash 路径（须以 / 开头）</Label>
+                            <Input
+                              value={r.ocr_code_path}
+                              onChange={(e: any) => updateRuleDraft(r.uid, { ocr_code_path: e.target.value })}
+                              placeholder="/image_code_ajax.php"
+                              className="font-mono"
+                            />
+                          </div>
+                          <div>
+                            <Label>取 imagehash Body（可选）</Label>
+                            <Input
+                              value={r.ocr_code_body}
+                              onChange={(e: any) => updateRuleDraft(r.uid, { ocr_code_body: e.target.value })}
+                              placeholder="action=new"
+                              className="font-mono"
+                            />
+                          </div>
+                          <div>
+                            <Label>imagehash 字段名（默认 code）</Label>
+                            <Input
+                              value={r.ocr_code_field}
+                              onChange={(e: any) => updateRuleDraft(r.uid, { ocr_code_field: e.target.value })}
+                              placeholder="code"
+                              className="font-mono"
+                            />
+                          </div>
+                          <div>
+                            <Label>验证码图片路径（可含 {'{imagehash}'}）</Label>
+                            <Input
+                              value={r.ocr_image_path}
+                              onChange={(e: any) => updateRuleDraft(r.uid, { ocr_image_path: e.target.value })}
+                              placeholder="/image.php?action=regimage&imagehash={imagehash}"
+                              className="font-mono"
+                            />
+                          </div>
+                          <div>
+                            <Label>提交路径（留空用上方签到路径）</Label>
+                            <Input
+                              value={r.ocr_submit_path}
+                              onChange={(e: any) => updateRuleDraft(r.uid, { ocr_submit_path: e.target.value })}
+                              placeholder="/showup.php"
+                              className="font-mono"
+                            />
+                          </div>
+                          <div>
+                            <Label>提交 Body 模板（可含 {'{imagehash}'} / {'{imagestring}'}）</Label>
+                            <Input
+                              value={r.ocr_submit_body}
+                              onChange={(e: any) => updateRuleDraft(r.uid, { ocr_submit_body: e.target.value })}
+                              placeholder="action=showup&imagehash={imagehash}&imagestring={imagestring}"
+                              className="font-mono"
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </Well>
                 ))}
               </div>
@@ -2190,7 +2344,7 @@ export default function AutoSignInPanel({ pluginId = 'AutoSignIn', sdk }: Plugin
 
       {/* 5. 执行历史页签（高密度紧凑风格） */}
       {tab === 'history' && (
-        <Surface padding="none" className="p-3 space-y-2.5">
+        <Surface padding="none" className="p-3 space-y-3">
           <SectionHeader
             title="最近执行记录"
             description="区分展示「签到」「模拟登录」与「需验证码」状态及单站耗时明细"

@@ -675,6 +675,9 @@ func (e *SignEngine) signOnce(ctx context.Context, site pluginsdk.SiteSummary, c
 
 	// 1. Layer 0：优先命中用户自定义站点规则（支持 direct 直接请求与 form 两步表单提交）
 	if rule := findCustomRule(site, cfg.CustomRules); rule != nil {
+		if cfg.OCREnabled && rule.OCRFlow != nil {
+			return doneGeneric(e.runCustomRuleOCR(ctx, site, cfg, baseRes, rule))
+		}
 		return doneGeneric(e.runCustomRule(ctx, site, cfg, baseRes, rule))
 	}
 
