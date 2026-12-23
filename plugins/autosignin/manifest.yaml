@@ -22,6 +22,13 @@ permissions:
   - site:fetch
   - notify:send
   - ui:esm
+http_proxy:
+  enabled: true
+  max_body_mb: 8
+  max_concurrency: 4
+  routes:
+    - prefix: /
+      min_role: admin
 resources:
   max_memory_mb: 128
 sidebar_nav:
@@ -34,4 +41,5 @@ sidebar_nav:
 ui:
   mode: hybrid
   esm_entry: ui/dist/index.mjs
+  iframe_entry: ui/index.html
   mount_protocol: legacy_react

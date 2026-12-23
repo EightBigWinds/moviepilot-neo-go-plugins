@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "EightBigWinds AutoSignIn OCR 插件源",
-  "updated_at": "2026-12-23T11:44:33Z",
+  "updated_at": "2026-12-23T13:14:53Z",
   "plugins": [
     {
       "id": "AnnualReport",
@@ -79,23 +79,23 @@
       "artifacts": {
         "darwin/arm64": {
           "url": "https://github.com/EightBigWinds/moviepilot-neo-go-plugins/releases/download/autosignin-1.2.3-ocr/AutoSignIn-1.2.3-darwin-arm64.tar.gz",
-          "sha256": "1ebe0c8b6eb315840a486e8722e2ffd2ae800e569b6ea061e87060d9edc86a8d",
-          "size": 3581500
+          "sha256": "a82a8a0b243b74d0b6ee78e49944012ce5036bea50f729e0a1ac2033f49b91be",
+          "size": 3587120
         },
         "linux/amd64": {
           "url": "https://github.com/EightBigWinds/moviepilot-neo-go-plugins/releases/download/autosignin-1.2.3-ocr/AutoSignIn-1.2.3-linux-amd64.tar.gz",
-          "sha256": "149a910c5ef4fddc67b4f27ffe0ea2fcbf1656b960bee1bb1796fbaa854905f4",
-          "size": 3796382
+          "sha256": "2dc3128c95c13bb9574758a7efa6877996eef3d704e5fff2b7f8a75f2a960b45",
+          "size": 3799935
         },
         "linux/arm/v7": {
           "url": "https://github.com/EightBigWinds/moviepilot-neo-go-plugins/releases/download/autosignin-1.2.3-ocr/AutoSignIn-1.2.3-linux-armv7.tar.gz",
-          "sha256": "8fbc7bcfab53056b3ecc41316bd4a78bd7e27b4acfc8fc38b018366d20914bd8",
-          "size": 3667809
+          "sha256": "3ad0d1f01c24634121f5040e5f10155268f345aca1ef017a77f083a25156758e",
+          "size": 3672862
         },
         "linux/arm64": {
           "url": "https://github.com/EightBigWinds/moviepilot-neo-go-plugins/releases/download/autosignin-1.2.3-ocr/AutoSignIn-1.2.3-linux-arm64.tar.gz",
-          "sha256": "d58d152a3727a35c34e0cb941a1ef0354b715efd006f3a171dafbd39cdecfa8a",
-          "size": 3451906
+          "sha256": "9258b3f7e73a8fde6ae66bb612979e98757163ff4ba593debfbbcca6087065df",
+          "size": 3457346
         }
       }
     },
