@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import AutoSignInPanel from './index'
 import {
   Check, KeyRound, ChevronDown, ChevronRight, RefreshCw, Play, ShieldAlert, AlertTriangle,
-  CheckCircle2, XCircle, Settings, Plus, Trash2, Clock, RotateCcw, Info, AlertCircle, Search,
+  CheckCircle2, XCircle, Settings, Plus, Trash2, Clock, RotateCcw, Info, AlertCircle, Search, Minus,
 } from 'lucide-react'
 
 const cx = (...parts: any[]) => parts.filter(Boolean).join(' ')
@@ -84,15 +84,17 @@ function Switch({ checked, onCheckedChange, disabled, className = '' }: any) {
 
 function Select({ value, onValueChange, options = [], placeholder, size = 'md', className = '', disabled, id, 'aria-label': ariaLabel }: any) {
   return (
-    <select id={id} aria-label={ariaLabel} value={value == null ? '' : value} disabled={disabled}
-      onChange={(e: any) => onValueChange && onValueChange(e.target.value)}
-      className={cx('w-full appearance-none rounded-lg bg-[var(--field-bg)] hover:bg-[var(--field-hover-bg)] [box-shadow:var(--field-inset-shadow)] px-2.5 text-[var(--fg-primary)] border border-[var(--border-subtle)] hover:border-[var(--border-hairline)] focus:border-[var(--accent-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/30 transition-[background-color,border-color,box-shadow] duration-150 disabled:opacity-50 cursor-pointer', size === 'sm' ? 'h-8 text-xs' : 'h-8.5 text-[13px]', className)}>
-      {placeholder != null && <option value="">{placeholder}</option>}
-      {options.map((o: any) => <option key={String(o.value)} value={o.value} disabled={o.disabled}>{o.label}</option>)}
-    </select>
+    <div className={cx('relative', className)}>
+      <select id={id} aria-label={ariaLabel} value={value == null ? '' : value} disabled={disabled}
+        onChange={(e: any) => onValueChange && onValueChange(e.target.value)}
+        className={cx('w-full appearance-none rounded-lg bg-[var(--field-bg)] hover:bg-[var(--field-hover-bg)] [box-shadow:var(--field-inset-shadow)] pl-2.5 pr-8 text-[var(--fg-primary)] border border-[var(--border-subtle)] hover:border-[var(--border-hairline)] focus:border-[var(--accent-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/30 transition-[background-color,border-color,box-shadow] duration-150 disabled:opacity-50 cursor-pointer', size === 'sm' ? 'h-8 text-xs' : 'h-8.5 text-[13px]')}>
+        {placeholder != null && <option value="">{placeholder}</option>}
+        {options.map((o: any) => <option key={String(o.value)} value={o.value} disabled={o.disabled}>{o.label}</option>)}
+      </select>
+      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--fg-muted)]" />
+    </div>
   )
 }
-
 function NumberInput({ value, onValueChange, min, max, step = 1, className = '' }: any) {
   const n = Number(value)
   const valid = Number.isFinite(n) ? n : undefined
@@ -102,11 +104,19 @@ function NumberInput({ value, onValueChange, min, max, step = 1, className = '' 
     onValueChange && onValueChange(v)
   }
   return (
-    <div className={cx('flex w-full items-center overflow-hidden rounded-lg bg-[var(--field-bg)] [box-shadow:var(--field-inset-shadow)] border border-[var(--border-subtle)] h-8.5', className)}>
-      <button type="button" className="h-full w-7 shrink-0 border-r border-[var(--mp-hairline)] text-[var(--fg-muted)]" onClick={() => set((valid ?? 0) - step)}>−</button>
-      <input value={value == null ? '' : String(value)} onChange={(e: any) => { const p = Number(e.target.value); if (Number.isFinite(p)) set(p) }}
-        className="h-full min-w-0 flex-1 border-0 bg-transparent px-2 text-center text-[13px] text-[var(--fg-primary)] outline-none" />
-      <button type="button" className="h-full w-7 shrink-0 border-l border-[var(--mp-hairline)] text-[var(--fg-muted)]" onClick={() => set((valid ?? 0) + step)}>+</button>
+    <div className={cx('mp-number-input group flex w-full min-w-[96px] items-center overflow-hidden rounded-lg bg-[var(--field-bg)] hover:bg-[var(--field-hover-bg)] [box-shadow:var(--field-inset-shadow)] border border-[var(--border-subtle)] hover:border-[var(--border-hairline)] focus-within:border-[var(--accent-primary)] focus-within:bg-[var(--bg-surface)] focus-within:ring-2 focus-within:ring-[var(--accent-primary)]/30 transition-colors duration-150 h-9 sm:h-8.5', className)}>
+      <input value={value == null ? '' : String(value)} inputMode="numeric" onChange={(e: any) => { const p = Number(e.target.value); if (Number.isFinite(p)) set(p) }}
+        className="h-full min-h-[36px] sm:min-h-0 min-w-0 flex-1 bg-transparent px-2.5 text-[13px] tabular-nums text-[var(--fg-primary)] outline-none" />
+      <div className="mp-number-input-stack flex flex-row items-stretch h-full shrink-0 border-l border-[var(--mp-hairline)]">
+        <button type="button" tabIndex={-1} aria-label="减少" onClick={() => set((valid ?? 0) - step)}
+          className="h-full w-[25px] min-w-[24px] shrink-0 inline-flex items-center justify-center border-r border-[var(--mp-hairline)] text-[var(--fg-muted)] hover:text-[var(--fg-primary)] hover:bg-[var(--tile-hover-bg)] transition-colors cursor-pointer">
+          <Minus className="h-3 w-3" />
+        </button>
+        <button type="button" tabIndex={-1} aria-label="增加" onClick={() => set((valid ?? 0) + step)}
+          className="h-full w-[25px] min-w-[24px] shrink-0 inline-flex items-center justify-center text-[var(--fg-muted)] hover:text-[var(--fg-primary)] hover:bg-[var(--tile-hover-bg)] transition-colors cursor-pointer">
+          <Plus className="h-3 w-3" />
+        </button>
+      </div>
     </div>
   )
 }
