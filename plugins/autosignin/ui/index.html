@@ -13,6 +13,29 @@
   </head>
   <body>
     <div id="app"></div>
-    <script type="module" src="./iframe/index.mjs"></script>
+    <script type="module">
+      import { mount } from './iframe/index.mjs'
+      const bridge = window.mpPluginBridge
+      const root = document.getElementById('app')
+      const ctx = {
+        pluginId: 'AutoSignIn',
+        trustLevel: 'community',
+        portalRoot: document.body,
+        proxyBaseUrl: '/api/v1/plugin/proxy/AutoSignIn',
+        fetch: (input, init) => bridge.fetch(input, init),
+        signUrl: (path) => bridge.signUrl(path),
+        toast: {
+          success: (t, d) => bridge.toast('success', d ? t + '：' + d : t),
+          info: (t, d) => bridge.toast('info', d ? t + '：' + d : t),
+          warning: (t, d) => bridge.toast('warning', d ? t + '：' + d : t),
+          error: (t, d) => bridge.toast('error', d ? t + '：' + d : t),
+        },
+        navigate: (to) => bridge.navigate(to),
+        get theme() { return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark' },
+        getTheme: () => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'),
+        onThemeChange: (fn) => bridge.onThemeChange(fn),
+      }
+      mount(root, ctx)
+    </script>
   </body>
 </html>

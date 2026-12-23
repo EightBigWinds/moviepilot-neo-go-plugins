@@ -10,6 +10,6 @@ export default defineConfig({
     emptyOutDir: true,
     sourcemap: false,
     minify: 'esbuild',
-    lib: { entry: path.resolve(__dirname, 'src/iframe.tsx'), formats: ['es'], fileName: () => 'index.mjs' },
+    lib: { entry: path.resolve(__dirname, 'src/mount.tsx'), formats: ['es'], fileName: () => 'index.mjs' },
   },
 })

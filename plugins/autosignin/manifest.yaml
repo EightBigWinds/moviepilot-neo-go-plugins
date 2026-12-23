@@ -41,5 +41,6 @@ sidebar_nav:
 ui:
   mode: hybrid
   esm_entry: ui/dist/index.mjs
+  esm_css: ui/dist/style.css
   iframe_entry: ui/index.html
-  mount_protocol: legacy_react
+  mount_protocol: mount

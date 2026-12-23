@@ -2515,3 +2515,5 @@ export default function AutoSignInPanel({ pluginId = 'AutoSignIn', sdk }: Plugin
     </div>
   )
 }
+
+export { mount } from './mount'
