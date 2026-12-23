@@ -9,7 +9,7 @@
       "version": "1.1.1",
       "api_version": 1,
       "runtime": "binary",
-      "description": "殿堂级三源光影年鉴（MoviePilot × Emby × Plex）：囊括「流光巨幕」「空间珠光画廊」「影展典藏画册 \u0026 双皮肤分享长海报」三大美学展厅，为 MoviePilot 自动化中枢、Emby 私人放映室与 Plex 十二分区母带馆藏量身定制专属报告内容与观影人格，支持家庭成员物理隔离个人报告、1080×1800 视网膜 PNG 海报直出与 Telegram 年度战报推送。",
+      "description": "殿堂级三源光影年鉴（MoviePilot × Emby × Plex）：囊括「流光巨幕」「空间珠光画廊」「影展典藏画册 & 双皮肤分享长海报」三大美学展厅，为 MoviePilot 自动化中枢、Emby 私人放映室与 Plex 十二分区母带馆藏量身定制专属报告内容与观影人格，支持家庭成员物理隔离个人报告、1080×1800 视网膜 PNG 海报直出与 Telegram 年度战报推送。",
       "author": "4Nest",
       "author_url": "https://github.com/4Nest/moviepilot-neo-go-plugins",
       "icon": "icon.png",
@@ -78,22 +78,22 @@
       "requires": {},
       "artifacts": {
         "darwin/arm64": {
-          "url": "https://github.com/EightBigWinds/moviepilot-neo-go-plugins/releases/download/autosignin-1.2.3-ocr/AutoSignIn-1.2.3-darwin-arm64.tar.gz",
+          "url": "https://github.com/EightBigWinds/moviepilot-neo-go-plugins/releases/download/autosignin-1.2.3-ocr-r2/AutoSignIn-1.2.3-darwin-arm64.tar.gz",
           "sha256": "3d557dd4424240b46b539d37f95692fdebb11d68f91b89ac9eab6507490712a0",
           "size": 3662626
         },
         "linux/amd64": {
-          "url": "https://github.com/EightBigWinds/moviepilot-neo-go-plugins/releases/download/autosignin-1.2.3-ocr/AutoSignIn-1.2.3-linux-amd64.tar.gz",
+          "url": "https://github.com/EightBigWinds/moviepilot-neo-go-plugins/releases/download/autosignin-1.2.3-ocr-r2/AutoSignIn-1.2.3-linux-amd64.tar.gz",
           "sha256": "2db52dba4fba1bd2ca08d3be9698e4a8b1c535e41530a27b5fb435c78d393bda",
           "size": 3875453
         },
         "linux/arm/v7": {
-          "url": "https://github.com/EightBigWinds/moviepilot-neo-go-plugins/releases/download/autosignin-1.2.3-ocr/AutoSignIn-1.2.3-linux-armv7.tar.gz",
+          "url": "https://github.com/EightBigWinds/moviepilot-neo-go-plugins/releases/download/autosignin-1.2.3-ocr-r2/AutoSignIn-1.2.3-linux-armv7.tar.gz",
           "sha256": "b598f44aecb1ad3f9f2aa08efdd84fec578509eed90d08b7def053df9704835a",
           "size": 3748311
         },
         "linux/arm64": {
-          "url": "https://github.com/EightBigWinds/moviepilot-neo-go-plugins/releases/download/autosignin-1.2.3-ocr/AutoSignIn-1.2.3-linux-arm64.tar.gz",
+          "url": "https://github.com/EightBigWinds/moviepilot-neo-go-plugins/releases/download/autosignin-1.2.3-ocr-r2/AutoSignIn-1.2.3-linux-arm64.tar.gz",
           "sha256": "f962f544dccc14a24684847ee67145afbfe9900c81b8726fd343f7ed9a303981",
           "size": 3532799
         }
