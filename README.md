@@ -1,7 +1,7 @@
 # MoviePilot-Neo-Go 官方插件仓库
 
 > **EightBigWinds fork / AutoSignIn OCR 增强版**：本 fork 的插件源索引：`https://raw.githubusercontent.com/EightBigWinds/moviepilot-neo-go-plugins/main/registry.json`（社区源，无需签名）。
-> AutoSignIn 已升至 1.2.4，新增 `ocr_enabled` / `ocr_host` 与自定义规则 `ocr_flow`，可调用自建 moviepilot-ocr 识别图形验证码；详见 `plugins/autosignin/OCR_ENHANCEMENT.md`。其余插件保持上游原样。
+> AutoSignIn 版本号跟随上游（当前 1.2.3），新增 `ocr_enabled` / `ocr_host` 与自定义规则 `ocr_flow`，可调用自建 moviepilot-ocr 识别图形验证码；详见 `plugins/autosignin/OCR_ENHANCEMENT.md`。其余插件保持上游原样。
 
 本仓库是 [4Nest/moviepilot-neo-go](https://github.com/4Nest/moviepilot-neo-go) 的独立官方插件库与去中心化分发源（Registry），与主程序仓库完全解耦、独立发版。
 

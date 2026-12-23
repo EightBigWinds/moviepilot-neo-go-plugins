@@ -4,8 +4,8 @@
 流程：
 1. fetch upstream/main；无新提交则退出。
 2. git merge upstream/main（三方合并）。若仅有 manifest.yaml / ui/package.json 冲突（版本号行），
-   自动取上游后再升版本；其他冲突则失败，提示人工处理。
-3. 若上游改了 plugins/autosignin：校验 OCR 代码仍存在 → 版本号 bump 一位 → 构建 UI → mp-plugin-pack 打包 →
+   自动取上游版本（版本号跟随上游，不额外造号）；其他冲突则失败，提示人工处理。
+3. 若上游改了 plugins/autosignin：校验 OCR 代码仍存在 → 沿用上游版本号 → 构建 UI → mp-plugin-pack 打包 →
    gh release 上传 → 提交 registry.json。
 4. 提交并 push main。
 """
@@ -34,13 +34,6 @@ def run(args, check=True, capture=True):
 
 def out(args):
     return subprocess.run(args, cwd=str(ROOT), text=True, capture_output=True).stdout.strip()
-
-
-def bump_patch(ver: str) -> str:
-    m = re.match(r"^v?(\d+)\.(\d+)\.(\d+)", ver.strip())
-    if not m:
-        raise SystemExit("无法解析版本号: " + ver)
-    return f"{m.group(1)}.{m.group(2)}.{int(m.group(3)) + 1}"
 
 
 def set_versions(version: str) -> None:
@@ -104,8 +97,8 @@ def main() -> int:
         m = re.search(r"(?m)^version:\s*(\S+)", ver)
         if not m:
             raise SystemExit("读取上游版本失败")
-        newver = bump_patch(m.group(1))
-        print("新版本:", m.group(1), "->", newver)
+        newver = m.group(1).strip()
+        print("跟随上游版本号:", newver)
         set_versions(newver)
 
         run(["npm", "ci"], check=True)
