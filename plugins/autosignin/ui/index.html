@@ -9,6 +9,17 @@
     <style>
       html, body { margin: 0; padding: 0; background: transparent; }
       #app { display: flow-root; width: 100%; }
+      body { font-family: var(--font-sans, system-ui, sans-serif); font-size: 13px; line-height: 1.5; color: var(--fg-primary); background: transparent; }
+      .mp-well { border-radius: 10px; background-color: var(--surface-recessed); border: 1px solid transparent; }
+      .mp-tile { border-radius: 10px; background-color: var(--tile-bg); border: 1px solid transparent; }
+      .mp-tile:hover { background-color: var(--tile-hover-bg); }
+      .mp-tile.is-selected { background-color: var(--tile-selected-bg); border-color: var(--tile-selected-border); }
+      .mp-tab-groove { border-radius: 9px; background-color: var(--mp-tab-groove-bg); padding: 3px; border: 1px solid var(--border-subtle); }
+      .mp-text-ui { font-size: max(11px, var(--text-ui-min)); line-height: 16px; font-weight: 500; }
+      .mp-touch-target:not(.fixed):not(.absolute) { position: relative; }
+      .mp-card-interactive { transition: border-color 160ms var(--mp-motion-ease-standard), box-shadow 160ms var(--mp-motion-ease-standard); }
+      .mp-card-interactive:hover { border-color: var(--border-strong); box-shadow: var(--card-hover-shadow); }
+
     </style>
   </head>
   <body>
